@@ -1015,12 +1015,23 @@ class BSAIVDNH3DualLora:
 # 3) VDN 精确时间步
 # ---------------------------------------------------------------------------
 
+# 旧版(中文)时间步标签: 兼容老工作流 JSON 保存值, 入口归一化到英文标签(语义完全相同)
+_LEGACY_STEPS = {
+    "8 步 turbo": "8-step turbo",
+    "16 步质量": "16-step quality",
+    "50 步质量": "50-step quality",
+    "自定义": "Custom",
+}
+
+
 class BSAIVDNH3Timesteps:
     @classmethod
     def INPUT_TYPES(cls):
         return {"required": {
             "model": ("MODEL",),
-            "steps": (["8-step turbo", "16-step quality", "50-step quality", "Custom"], {
+            "steps": (["8-step turbo", "16-step quality", "50-step quality", "Custom",
+                # 末 4 项为旧版中文标签: 兼容老工作流 JSON 保存值, get_sigmas 入口归一化
+                "8 步 turbo", "16 步质量", "50 步质量", "自定义"], {
                 "default": "8-step turbo",
                 "tooltip": "8-step turbo = DMD2 distill ladder; 16-step quality = dense high-precision (recommended for quality); 50-step quality = uniform high-precision; Custom = ladder below."}),
             "ladder": ("STRING", {
@@ -1036,6 +1047,7 @@ class BSAIVDNH3Timesteps:
                    "50-step quality uses a high-precision ladder. Output feeds SamplerCustomAdvanced.sigmas.")
 
     def get_sigmas(self, model, steps="8-step turbo", ladder=VDN_DEFAULT_STEPS_8):
+        steps = _LEGACY_STEPS.get(steps, steps)
         if steps == "8-step turbo":
             text = VDN_DEFAULT_STEPS_8
         elif steps == "16-step quality":
